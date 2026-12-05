@@ -65,6 +65,11 @@ type TestPrompt struct {
 	Embedded
 }
 
+type SeparatedEnums struct {
+	Literal   string `json:"literal" prompt:"literal,string" prompt_enum:"Common Stock; Partnership Interests (e.g., LP, LLC)" prompt_enum_separator:";"`
+	Templated string `json:"templated" prompt:"templated,string" prompt_enum:"{securityTypes}" prompt_enum_separator:";"`
+}
+
 type InvalidType struct {
 	Field string `json:"invalidField" prompt:"invalidField,"`
 }
@@ -219,6 +224,30 @@ var _ = Describe("Transform", func() {
 					"Format": Equal("enum"),
 					"Enum":   ConsistOf("option1", "option2", "option3"),
 				})))
+			})
+
+			It("splits literal enum values on prompt_enum_separator", func() {
+				schema, err := prompterizer.MarshalResponseSchema(SeparatedEnums{}, map[string]string{"securityTypes": "SAFE; Notes (e.g., Promissory Notes)"})
+				Expect(err).ToNot(HaveOccurred())
+
+				Expect(schema.Properties["literal"].Enum).To(Equal([]string{"Common Stock", "Partnership Interests (e.g., LP, LLC)"}))
+			})
+
+			It("splits templated enum values on prompt_enum_separator", func() {
+				schema, err := prompterizer.MarshalResponseSchema(SeparatedEnums{}, map[string]string{"securityTypes": "SAFE; Notes (e.g., Promissory Notes)"})
+				Expect(err).ToNot(HaveOccurred())
+
+				Expect(schema.Properties["templated"]).To(PointTo(MatchFields(IgnoreExtras, Fields{
+					"Format": Equal("enum"),
+					"Enum":   Equal([]string{"SAFE", "Notes (e.g., Promissory Notes)"}),
+				})))
+			})
+
+			It("leaves a templated enum empty when its variable is empty", func() {
+				schema, err := prompterizer.MarshalResponseSchema(SeparatedEnums{}, map[string]string{"securityTypes": ""})
+				Expect(err).ToNot(HaveOccurred())
+
+				Expect(schema.Properties["templated"].Enum).To(BeEmpty())
 			})
 
 			It("should marshal a property with the explicit format even if prompt_enum is set", func() {

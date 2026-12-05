@@ -15,13 +15,14 @@ import (
 )
 
 type FieldParams struct {
-	Name        string
-	Type        genai.Type
-	Format      *string
-	Enum        []string
-	Description string
-	Aliases     []string
-	IsRequired  bool
+	Name          string
+	Type          genai.Type
+	Format        *string
+	Enum          []string
+	EnumSeparator string
+	Description   string
+	Aliases       []string
+	IsRequired    bool
 }
 
 func Unmarshal[T any](responseJson string) (T, error) {
@@ -205,13 +206,19 @@ func parseFieldParams(tag reflect.StructTag) (*FieldParams, error) {
 		explicitFormat = promptTagParts[2]
 	}
 
+	enumSeparator := tag.Get("prompt_enum_separator")
+	if enumSeparator == "" {
+		enumSeparator = ","
+	}
+
 	fieldParams := &FieldParams{
-		Name:        fieldName,
-		Type:        fieldType,
-		Enum:        parseCommaSeparated(tag.Get("prompt_enum")),
-		Aliases:     parseCommaSeparated(tag.Get("prompt_aliases")),
-		IsRequired:  isRequired,
-		Description: tag.Get("prompt_description"),
+		Name:          fieldName,
+		Type:          fieldType,
+		Enum:          parseSeparated(tag.Get("prompt_enum"), enumSeparator),
+		EnumSeparator: enumSeparator,
+		Aliases:       parseCommaSeparated(tag.Get("prompt_aliases")),
+		IsRequired:    isRequired,
+		Description:   tag.Get("prompt_description"),
 	}
 
 	switch {
@@ -288,7 +295,7 @@ func renderEnum(fieldParams *FieldParams, variables map[string]string) ([]string
 	if matches := regexp.MustCompile(`^\{(.+)\}$`).FindStringSubmatch(enumValue); matches != nil {
 		key := matches[1]
 		if value, ok := variables[key]; ok {
-			return parseCommaSeparated(value), nil
+			return parseSeparated(value, fieldParams.EnumSeparator), nil
 		}
 		return nil, fmt.Errorf("missing variable in enum: %s", key)
 	}
@@ -297,10 +304,14 @@ func renderEnum(fieldParams *FieldParams, variables map[string]string) ([]string
 }
 
 func parseCommaSeparated(tag string) []string {
+	return parseSeparated(tag, ",")
+}
+
+func parseSeparated(tag string, separator string) []string {
 	if tag == "" {
 		return nil
 	}
 
-	parts := strings.Split(tag, ",")
+	parts := strings.Split(tag, separator)
 	return lo.Map(parts, func(part string, _ int) string { return strings.TrimSpace(part) })
 }

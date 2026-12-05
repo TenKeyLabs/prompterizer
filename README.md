@@ -96,6 +96,7 @@ if err != nil {
   - `required`: (Optional) Marks field as required.
 - **`prompt_enum:"<value1>,<value2>,..."`**: (Optional) Specify an enumeration of possible return values in a comma-separated list.
   - Sets the format to `enum` if a format is not explicitly set.
+- **`prompt_enum_separator:"<separator>"`**: (Optional) The separator `prompt_enum` values are split on, for both literal values and templated `{variable}` values. Defaults to `,`. Use it when values contain commas, e.g. `prompt_enum:"{securityTypes}" prompt_enum_separator:";"`.
 - **`prompt_description:"<text>"`**: (Optional) Field description. Supports `{var}` templating.
 - **`prompt_aliases:"<alias1>,<alias2>"`**: (Optional) Alternative names, added to description.
 - If field is a pointer, it's marked as Nullable
